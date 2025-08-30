@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista de Productos</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            background-color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+        }
+        .user-info span {
+            margin-right: 15px;
+        }
+        button {
+            padding: 8px 15px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button.logout {
+            background-color: #f44336;
+        }
+        button.logout:hover {
+            background-color: #d32f2f;
+        }
+        .products-container {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        tr:hover {
+            background-color: #f9f9f9;
+        }
+        .not-auth {
+            text-align: center;
+            color: red;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Lista de Productos</h1>
+        <div class="user-info" id="userInfo">
+            <span>Bienvenido, <strong id="username">Invitado</strong></span>
+            <button class="logout" onclick="logout()">Cerrar Sesión</button>
+        </div>
+    </div>
+
+    <div id="auth-content" style="display: none;">
+        <div class="products-container">
+            <h2>Productos Disponibles</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>Descripción</th>
+                        <th>Precio</th>
+                    </tr>
+                </thead>
+                <tbody id="productsTableBody">
+                    <!-- Los productos se añadirán aquí dinámicamente -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="not-auth" class="not-auth">
+        <h2>Necesitas iniciar sesión para ver los productos</h2>
+        <button onclick="location.href='http://localhost:5002/'">Ir a Iniciar Sesión</button>
+    </div>
+
+    <script>
+        // Verificar autenticación cuando carga la página
+        window.onload = function() {
+            checkAuthAndLoadProducts();
+        };
+
+        function checkAuthAndLoadProducts() {
+            // Verificar si el usuario ha iniciado sesión
+            const user = JSON.parse(localStorage.getItem('user'));
+            
+            if (user) {
+                // Usuario autenticado
+                document.getElementById('username').textContent = user.username;
+                document.getElementById('auth-content').style.display = 'block';
+                document.getElementById('not-auth').style.display = 'none';
+                
+                // Cargar productos
+                loadProducts();
+            } else {
+                // Usuario no autenticado
+                document.getElementById('auth-content').style.display = 'none';
+                document.getElementById('not-auth').style.display = 'block';
+            }
+        }
+
+        function loadProducts() {
+            fetch('http://localhost:5001/products')
+                .then(response => response.json())
+                .then(products => {
+                    const tableBody = document.getElementById('productsTableBody');
+                    tableBody.innerHTML = '';
+                    
+                    products.forEach(product => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${product.id}</td>
+                            <td>${product.name}</td>
+                            <td>${product.description}</td>
+                            <td>$${product.price.toFixed(2)}</td>
+                        `;
+                        tableBody.appendChild(row);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error al cargar productos:', error);
+                    alert('Error al cargar productos. Por favor intente más tarde.');
+                });
+        }
+
+        function logout() {
+            // Borrar los datos del usuario almacenados
+            localStorage.removeItem('user');
+            
+            // Redirigir a la página de inicio de sesión
+            window.location.href = 'http://localhost:5002/';
+        }
+    </script>
+</body>
+</html>

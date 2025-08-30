@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login con 2FA</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f5f5f5;
+        }
+        .login-card {
+            width: 300px;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            background: white;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+        }
+        input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .message {
+            margin-top: 15px;
+            text-align: center;
+        }
+        .error {
+            color: red;
+        }
+        .success {
+            color: green;
+        }
+        #otpSetupCard, #otpCard {
+            display: none;
+        }
+        #qrImage {
+            display: block;
+            margin: 0 auto;
+            max-width: 200px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Step 1: Password Login -->
+    <div class="login-card" id="passwordLoginCard">
+        <h1>Login</h1>
+        <div class="form-group">
+            <label for="username">Usuario:</label>
+            <input type="text" id="username" name="username" required>
+        </div>
+        <div class="form-group">
+            <label for="password">Contraseña:</label>
+            <input type="password" id="password" name="password" required>
+        </div>
+        <button onclick="login()">Continuar</button>
+        <div id="loginMessage" class="message"></div>
+    </div>
+
+    <!-- Step 2A: OTP Setup (first time) -->
+    <div class="login-card" id="otpSetupCard">
+        <h1>Configurar 2FA</h1>
+        <p>Escanea este código QR con Google Authenticator:</p>
+        <img id="qrImage" alt="QR Code">
+        <div class="form-group">
+            <label for="setupToken">Código de verificación:</label>
+            <input type="text" id="setupToken" name="setupToken" required>
+        </div>
+        <button onclick="verifySetupOtp()">Verificar</button>
+        <div id="setupMessage" class="message"></div>
+    </div>
+
+    <!-- Step 2B: OTP Input (returning user) -->
+    <div class="login-card" id="otpCard">
+        <h1>Verificación 2FA</h1>
+        <div class="form-group">
+            <label for="otpToken">Ingrese el código de su autenticador:</label>
+            <input type="text" id="otpToken" name="otpToken" required>
+        </div>
+        <button onclick="verifyOtp()">Verificar</button>
+        <div id="otpMessage" class="message"></div>
+    </div>
+
+    <script>
+        let currentUserId = null;
+        
+        // Step 1: Password Login
+        function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const messageElement = document.getElementById('loginMessage');
+            
+            if (!username || !password) {
+                messageElement.className = 'error';
+                messageElement.textContent = 'Por favor ingresa usuario y contraseña';
+                return;
+            }
+            
+            fetch('http://localhost:5002/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password }),
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.needsOtp) {
+                    // Show OTP input for returning user (already has 2FA setup)
+                    currentUserId = data.userId;
+                    document.getElementById('passwordLoginCard').style.display = 'none';
+                    document.getElementById('otpCard').style.display = 'block';
+                } else if (data.needsOtpSetup) {
+                    // Show OTP setup for first-time user
+                    currentUserId = data.userId;
+                    document.getElementById('passwordLoginCard').style.display = 'none';
+                    document.getElementById('otpSetupCard').style.display = 'block';
+                    document.getElementById('qrImage').src = 'data:image/png;base64,' + data.qrImage;
+                } else if (data.message === 'Login successful') {
+                    // For backward compatibility (login without 2FA)
+                    messageElement.className = 'success';
+                    messageElement.textContent = `¡Bienvenido ${username}!`;
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    redirectBasedOnRole(data.user.role);
+                } else {
+                    messageElement.className = 'error';
+                    messageElement.textContent = data.message;
+                }
+            })
+            .catch(error => {
+                messageElement.className = 'error';
+                messageElement.textContent = 'Error de conexión';
+                console.error('Error:', error);
+            });
+        }
+        
+        // Step 2A: Verify OTP during setup
+        function verifySetupOtp() {
+            const token = document.getElementById('setupToken').value;
+            const messageElement = document.getElementById('setupMessage');
+            
+            if (!token) {
+                messageElement.className = 'error';
+                messageElement.textContent = 'Por favor ingresa el código';
+                return;
+            }
+            
+            verifyOtpCode(token, messageElement);
+        }
+        
+        // Step 2B: Verify OTP for returning user
+        function verifyOtp() {
+            const token = document.getElementById('otpToken').value;
+            const messageElement = document.getElementById('otpMessage');
+            
+            if (!token) {
+                messageElement.className = 'error';
+                messageElement.textContent = 'Por favor ingresa el código';
+                return;
+            }
+            
+            verifyOtpCode(token, messageElement);
+        }
+        
+        // Common OTP verification function
+        function verifyOtpCode(token, messageElement) {
+            fetch('http://localhost:5002/verify-otp', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: currentUserId, token: token }),
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.message === 'Login successful') {
+                    messageElement.className = 'success';
+                    messageElement.textContent = '¡Verificación exitosa!';
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    setTimeout(() => redirectBasedOnRole(data.user.role), 1000);
+                } else {
+                    messageElement.className = 'error';
+                    messageElement.textContent = data.message || 'Código incorrecto';
+                }
+            })
+            .catch(error => {
+                messageElement.className = 'error';
+                messageElement.textContent = 'Error de conexión';
+                console.error('Error:', error);
+            });
+        }
+        
+        // Redirect based on user role
+        function redirectBasedOnRole(role) {
+            if (role === 'admin') {
+                window.location.href = 'http://localhost:5002/admin';
+            } else {
+                window.location.href = 'http://localhost:5002/products';
+            }
+        }
+    </script>
+</body>
+</html>

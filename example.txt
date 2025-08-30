@@ -1,0 +1,28 @@
+curl -X POST http://localhost:5000/users   -H "Content-Type: application/json" -d '{
+    "username": "pablo",
+    "password": "1234",
+    "email": "pablo@example.com",
+    "role": "user"
+}'
+
+curl -X POST http://localhost:5000/users   -H "Content-Type: application/json" -d '{
+    "username": "jhon",
+    "password": "1234",
+    "email": "jhon@example.com",
+    "role": "admin"
+}'
+
+
+curl -X POST http://localhost:5001/products   -H "Content-Type: application/json" -d '{
+    "name": "Huevos",
+    "description": "Huevos 1 Litro",
+    "price": 100.56
+}'
+
+curl -X PUT http://localhost:5001/products/2   -H "Content-Type: application/json" -d '{
+    "name": "Jugo",
+    "description": "Leche 1 Litro",
+    "price": 200.56
+}'
+
+curl -X DELETE http://localhost:5000/users/1

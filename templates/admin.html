@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            background-color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .tab-container {
+            margin-bottom: 20px;
+        }
+        .tabs {
+            display: flex;
+            background-color: white;
+            border-radius: 8px 8px 0 0;
+            overflow: hidden;
+        }
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            background-color: #f1f1f1;
+            border: none;
+            outline: none;
+        }
+        .tab.active {
+            background-color: white;
+            font-weight: bold;
+        }
+        .tab-content {
+            display: none;
+            background-color: white;
+            padding: 20px;
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .tab-content.active {
+            display: block;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        tr:hover {
+            background-color: #f9f9f9;
+        }
+        .btn {
+            padding: 8px 15px;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .btn-add {
+            background-color: #4CAF50;
+        }
+        .btn-edit {
+            background-color: #2196F3;
+        }
+        .btn-delete {
+            background-color: #f44336;
+        }
+        .btn:hover {
+            opacity: 0.8;
+        }
+        .form {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-radius: 8px;
+        }
+        .form.active {
+            display: block;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .form-group input, .form-group textarea, 
+        .form-group select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        .message {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .success {
+            background-color: #dff0d8;
+            color: #3c763d;
+        }
+        .error {
+            background-color: #f2dede;
+            color: #a94442;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Panel de Administración</h1>
+        <div>
+            <span id="adminName">Admin</span>
+            <button class="btn btn-delete" onclick="logout()">Cerrar Sesión</button>
+        </div>
+    </div>
+
+    <div class="tab-container">
+        <div class="tabs">
+            <button class="tab active" onclick="openTab(event, 'products')">Productos</button>
+            <button class="tab" onclick="openTab(event, 'users')">Usuarios</button>
+        </div>
+    </div>
+
+    <!-- Productos Tab -->
+    <div id="products" class="tab-content active">
+        <h2>Gestión de Productos</h2>
+        <button class="btn btn-add" onclick="showProductForm()">Agregar Producto</button>
+        
+        <div id="productForm" class="form">
+            <h3 id="productFormTitle">Agregar Producto</h3>
+            <input type="hidden" id="productId">
+            <div class="form-group">
+                <label for="productName">Nombre:</label>
+                <input type="text" id="productName" required>
+            </div>
+            <div class="form-group">
+                <label for="productDescription">Descripción:</label>
+                <textarea id="productDescription" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="productPrice">Precio:</label>
+                <input type="number" id="productPrice" step="0.01" required>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-delete" onclick="cancelProductForm()">Cancelar</button>
+                <button class="btn btn-add" onclick="saveProduct()">Guardar</button>
+            </div>
+        </div>
+
+        <div id="productMessage" class="message" style="display: none;"></div>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Descripción</th>
+                    <th>Precio</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="productsTableBody">
+                <!-- Datos de productos se cargarán aquí -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Usuarios Tab -->
+    <div id="users" class="tab-content">
+        <h2>Gestión de Usuarios</h2>
+        <button class="btn btn-add" onclick="showUserForm()">Agregar Usuario</button>
+        
+        <div id="userForm" class="form">
+            <h3 id="userFormTitle">Agregar Usuario</h3>
+            <input type="hidden" id="userId">
+            <div class="form-group">
+                <label for="username">Usuario:</label>
+                <input type="text" id="username" required>
+            </div>
+            <div class="form-group">
+                <label for="email">Email:</label>
+                <input type="email" id="email" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Contraseña:</label>
+                <input type="password" id="password">
+                <small>(Deje en blanco para mantener la contraseña actual al editar)</small>
+            </div>
+            <div class="form-group">
+                <label for="userRole">Rol:</label>
+                <select id="userRole" required>
+                    <option value="user">Usuario</option>
+                    <option value="admin">Administrador</option>
+                </select>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-delete" onclick="cancelUserForm()">Cancelar</button>
+                <button class="btn btn-add" onclick="saveUser()">Guardar</button>
+            </div>
+        </div>
+
+        <div id="userMessage" class="message" style="display: none;"></div>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Usuario</th>
+                    <th>Email</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="usersTableBody">
+                <!-- Datos de usuarios se cargarán aquí -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        // Al cargar la página, se verifica la sesión
+        document.addEventListener('DOMContentLoaded', function() {
+            const user = JSON.parse(localStorage.getItem('user'));
+            if (!user) {
+                alert('Debe iniciar sesión como administrador');
+                window.location.href = '/';
+                return;
+            }
+            
+            document.getElementById('adminName').textContent = user.username;
+            loadProducts();
+            loadUsers();
+        });
+
+        function logout() {
+            localStorage.removeItem('user');
+            window.location.href = '/';
+        }
+
+        // Tabs
+        function openTab(evt, tabName) {
+            const tabContents = document.getElementsByClassName('tab-content');
+            for (let i = 0; i < tabContents.length; i++) {
+                tabContents[i].classList.remove('active');
+            }
+
+            const tabs = document.getElementsByClassName('tab');
+            for (let i = 0; i < tabs.length; i++) {
+                tabs[i].classList.remove('active');
+            }
+
+            document.getElementById(tabName).classList.add('active');
+            evt.currentTarget.classList.add('active');
+        }
+
+        // PRODUCTS MANAGEMENT
+        function loadProducts() {
+            fetch('http://localhost:5001/products')
+                .then(response => response.json())
+                .then(products => {
+                    const tableBody = document.getElementById('productsTableBody');
+                    tableBody.innerHTML = '';
+                    products.forEach(product => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${product.id}</td>
+                            <td>${product.name}</td>
+                            <td>${product.description || ''}</td>
+                            <td>$${product.price.toFixed(2)}</td>
+                            <td>
+                                <button class="btn btn-edit" onclick="editProduct(${product.id})">Editar</button>
+                                <button class="btn btn-delete" onclick="deleteProduct(${product.id})">Eliminar</button>
+                            </td>
+                        `;
+                        tableBody.appendChild(row);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error loading products:', error);
+                    showMessage('productMessage', 'Error al cargar productos', false);
+                });
+        }
+
+        function showProductForm() {
+            document.getElementById('productFormTitle').textContent = 'Agregar Producto';
+            document.getElementById('productId').value = '';
+            document.getElementById('productName').value = '';
+            document.getElementById('productDescription').value = '';
+            document.getElementById('productPrice').value = '';
+            document.getElementById('productForm').classList.add('active');
+        }
+
+        function editProduct(id) {
+            fetch(`http://localhost:5001/products/${id}`)
+                .then(response => response.json())
+                .then(product => {
+                    document.getElementById('productFormTitle').textContent = 'Editar Producto';
+                    document.getElementById('productId').value = product.id;
+                    document.getElementById('productName').value = product.name;
+                    document.getElementById('productDescription').value = product.description || '';
+                    document.getElementById('productPrice').value = product.price;
+                    document.getElementById('productForm').classList.add('active');
+                })
+                .catch(error => {
+                    console.error('Error loading product:', error);
+                    showMessage('productMessage', 'Error al cargar el producto', false);
+                });
+        }
+
+        function cancelProductForm() {
+            document.getElementById('productForm').classList.remove('active');
+        }
+
+        function saveProduct() {
+            const id = document.getElementById('productId').value;
+            const name = document.getElementById('productName').value;
+            const description = document.getElementById('productDescription').value;
+            const price = parseFloat(document.getElementById('productPrice').value);
+            if (!name || isNaN(price)) {
+                showMessage('productMessage', 'Por favor complete todos los campos requeridos', false);
+                return;
+            }
+            const productData = { name, description, price };
+            let url = 'http://localhost:5001/products';
+            let method = 'POST';
+            if (id) {
+                url += `/${id}`;
+                method = 'PUT';
+            }
+            fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(productData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                showMessage('productMessage', data.message, true);
+                document.getElementById('productForm').classList.remove('active');
+                loadProducts();
+            })
+            .catch(error => {
+                console.error('Error saving product:', error);
+                showMessage('productMessage', 'Error al guardar el producto', false);
+            });
+        }
+
+        function deleteProduct(id) {
+            if (confirm('¿Está seguro que desea eliminar este producto?')) {
+                fetch(`http://localhost:5001/products/${id}`, { method: 'DELETE' })
+                .then(response => response.json())
+                .then(data => {
+                    showMessage('productMessage', data.message, true);
+                    loadProducts();
+                })
+                .catch(error => {
+                    console.error('Error deleting product:', error);
+                    showMessage('productMessage', 'Error al eliminar el producto', false);
+                });
+            }
+        }
+
+        // USERS MANAGEMENT
+        function loadUsers() {
+            fetch('http://localhost:5000/users')
+                .then(response => response.json())
+                .then(users => {
+                    const tableBody = document.getElementById('usersTableBody');
+                    tableBody.innerHTML = '';
+                    users.forEach(user => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${user.id}</td>
+                            <td>${user.username}</td>
+                            <td>${user.email}</td>
+                            <td>
+                                <button class="btn btn-edit" onclick="editUser(${user.id})">Editar</button>
+                                <button class="btn btn-delete" onclick="deleteUser(${user.id})">Eliminar</button>
+                            </td>
+                        `;
+                        tableBody.appendChild(row);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error loading users:', error);
+                    showMessage('userMessage', 'Error al cargar usuarios', false);
+                });
+        }
+
+        function showUserForm() {
+            document.getElementById('userFormTitle').textContent = 'Agregar Usuario';
+            document.getElementById('userId').value = '';
+            document.getElementById('username').value = '';
+            document.getElementById('email').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('userRole').value = 'user';
+            document.getElementById('userForm').classList.add('active');
+        }
+
+        function editUser(id) {
+            fetch(`http://localhost:5000/users/${id}`)
+                .then(response => response.json())
+                .then(user => {
+                    document.getElementById('userFormTitle').textContent = 'Editar Usuario';
+                    document.getElementById('userId').value = user.id;
+                    document.getElementById('username').value = user.username;
+                    document.getElementById('email').value = user.email;
+                    document.getElementById('password').value = '';
+                    document.getElementById('userRole').value = user.role || 'user';
+                    document.getElementById('userForm').classList.add('active');
+                })
+                .catch(error => {
+                    console.error('Error loading user:', error);
+                    showMessage('userMessage', 'Error al cargar el usuario', false);
+                });
+        }
+
+        function cancelUserForm() {
+            document.getElementById('userForm').classList.remove('active');
+        }
+
+        function saveUser() {
+            const id = document.getElementById('userId').value;
+            const username = document.getElementById('username').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const role = document.getElementById('userRole').value;
+            if (!username || !email) {
+                showMessage('userMessage', 'Por favor complete todos los campos requeridos', false);
+                return;
+            }
+            const userData = { username, email, role };
+            if (password) {
+                userData.password = password;
+            }
+            let url = 'http://localhost:5000/users';
+            let method = 'POST';
+            if (id) {
+                url += `/${id}`;
+                method = 'PUT';
+            }
+            fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(userData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                showMessage('userMessage', data.message, true);
+                document.getElementById('userForm').classList.remove('active');
+                loadUsers();
+            })
+            .catch(error => {
+                console.error('Error saving user:', error);
+                showMessage('userMessage', 'Error al guardar el usuario', false);
+            });
+        }
+
+        function deleteUser(id) {
+            if (confirm('¿Está seguro que desea eliminar este usuario?')) {
+                fetch(`http://localhost:5000/users/${id}`, { method: 'DELETE' })
+                .then(response => response.json())
+                .then(data => {
+                    showMessage('userMessage', data.message, true);
+                    loadUsers();
+                })
+                .catch(error => {
+                    console.error('Error deleting user:', error);
+                    showMessage('userMessage', 'Error al eliminar el usuario', false);
+                });
+            }
+        }
+
+        // Utility Function
+        function showMessage(elementId, message, isSuccess) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = isSuccess ? 'message success' : 'message error';
+            element.style.display = 'block';
+            setTimeout(() => {
+                element.style.display = 'none';
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

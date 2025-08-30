@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Google Auth Test</title>
+</head>
+<body>
+  <h2>Google Authenticator Test</h2>
+  <button onclick="generateSecret()">Generar Clave</button>
+  <button onclick="generateQr()">Generar QR</button>
+  <div>
+    <p>Secreto (guárdalo en tu app Authenticator):</p>
+    <p id="secretDisplay"></p>
+  </div>
+  <div>
+    <input type="text" id="tokenInput" placeholder="Ingresa tu token">
+    <button onclick="verifyOTP()">Verificar</button>
+  </div>
+  <div id="verificationResult"></div>
+  <img id="qrImage" alt="QR code aquí" style="display:block; margin-top:10px; max-width:200px;">
+
+  <script>
+    let currentSecret = '';
+
+    function generateSecret() {
+      fetch('/generate_secret')
+        .then(res => res.json())
+        .then(data => {
+          currentSecret = data.secret;
+          document.getElementById('secretDisplay').textContent = data.secret;
+        })
+        .catch(err => console.error(err));
+    }
+
+    function generateQr() {
+      fetch('/generate_qr')
+        .then(res => res.json())
+        .then(data => {
+          currentSecret = data.secret;
+          const qrData = 'data:image/png;base64,' + data.qr_image;
+          document.getElementById('qrImage').src = qrData;
+        })
+        .catch(err => console.error(err));
+    }
+
+    function verifyOTP() {
+      const token = document.getElementById('tokenInput').value;
+      fetch('/verify_otp', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ secret: currentSecret, token })
+      })
+      .then(res => res.json())
+      .then(data => {
+        document.getElementById('verificationResult').textContent = 
+          data.valid ? '¡Código válido!' : 'Código inválido.';
+      })
+      .catch(err => console.error(err));
+    }
+  </script>
+</body>
+</html>

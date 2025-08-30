@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:latest
+    environment:
+      POSTGRES_USER: myuser
+      POSTGRES_PASSWORD: mypassword
+      POSTGRES_DB: mydatabase
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  web:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000"
+    environment:
+      DATABASE_URL: postgresql://myuser:mypassword@db:5432/mydatabase
+    depends_on:
+      - db
+    command: python app.py
+
+  login:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5002:5000"
+    environment:
+      DATABASE_URL: postgresql://myuser:mypassword@db:5432/mydatabase
+    depends_on:
+      - db
+    command: python app_login.py
+
+  db2:
+    image: postgres:latest
+    environment:
+      POSTGRES_USER: myuser2
+      POSTGRES_PASSWORD: mypassword2
+      POSTGRES_DB: mydatabase2
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_data2:/var/lib/postgresql/data
+
+  web2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5001:5000"
+    environment:
+      DATABASE_URL: postgresql://myuser2:mypassword2@db2:5432/mydatabase2
+    depends_on:
+      - db2
+    command: python app2.py
+
+  gauth:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5003:5000"
+    depends_on:
+      - db
+    command: python app_gauth.py
+
+volumes:
+  postgres_data:
+  postgres_data2:
